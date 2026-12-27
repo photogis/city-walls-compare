@@ -1,0 +1,1048 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>中国历史名称老城城墙范围对比 · 高德底图</title>
+<style>
+  /* ============================ 基础样式 ============================ */
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+      "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    background: #0f1420;
+    color: #e6e9ef;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ============================ 顶部栏 ============================ */
+  header {
+    padding: 14px 22px;
+    background: linear-gradient(90deg, #161c2c, #1b2336);
+    border-bottom: 1px solid #2a3349;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 18px;
+  }
+  header h1 {
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: .5px;
+    color: #f2f4f8;
+  }
+  header h1 .sub {
+    font-size: 12px;
+    font-weight: 400;
+    color: #8b93a7;
+    margin-left: 8px;
+  }
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-left: auto;
+  }
+  .toolbar label {
+    font-size: 12px;
+    color: #9aa3b8;
+  }
+  .btn-group { display: inline-flex; border-radius: 6px; overflow: hidden; border: 1px solid #33405c; }
+  .btn-group button {
+    background: #1b2336;
+    color: #b8c0d4;
+    border: none;
+    padding: 6px 12px;
+    font-size: 12px;
+    cursor: pointer;
+    border-right: 1px solid #33405c;
+    transition: background .15s;
+  }
+  .btn-group button:last-child { border-right: none; }
+  .btn-group button:hover { background: #253049; }
+  .btn-group button.active { background: #3b82f6; color: #fff; }
+
+  .chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 10px 22px;
+    background: #121826;
+    border-bottom: 1px solid #222b40;
+  }
+  .chip {
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    background: #1e2740;
+    color: #aeb6cc;
+    border: 1px solid #2c3756;
+    cursor: pointer;
+    user-select: none;
+    transition: all .15s;
+  }
+  .chip:hover { border-color: #4b5b85; }
+  .chip.active {
+    background: #2563eb;
+    color: #fff;
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 2px rgba(59,130,246,.25);
+  }
+
+  /* ============================ 地图网格 ============================ */
+  main {
+    flex: 1;
+    padding: 16px;
+    overflow: auto;
+  }
+  .grid {
+    display: grid;
+    gap: 14px;
+    /* 默认（100% 缩放）每行固定 4 个城市；窗口过窄时逐级降级 */
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  @media (max-width: 1100px) { .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (max-width: 820px)  { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 560px)  { .grid { grid-template-columns: minmax(0, 1fr); } }
+  .card {
+    background: #161d2e;
+    border: 1px solid #273049;
+    border-radius: 10px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    transition: transform .15s, box-shadow .15s, border-color .15s;
+    cursor: pointer;
+  }
+  .card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(0,0,0,.4);
+    border-color: #3b82f6;
+  }
+  .card-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    padding: 9px 12px 7px;
+  }
+  .card-title { font-size: 15px; font-weight: 600; color: #f0f2f7; }
+  .card-title small { font-size: 11px; color: #7f8aa3; margin-left: 6px; font-weight: 400; }
+  .card-dynasty { font-size: 11px; color: #8b93a7; }
+  .map-wrap {
+    position: relative;
+    width: 100%;
+    height: 260px;
+    background: #0d1220;
+  }
+  .map-container { width: 100%; height: 100%; }
+  .card-foot {
+    display: flex;
+    justify-content: space-between;
+    padding: 7px 12px 9px;
+    font-size: 11px;
+    color: #9aa3b8;
+    border-top: 1px solid #222b40;
+  }
+  .card-foot span b { color: #d7deee; font-weight: 600; }
+
+  /* ============================ 单城详情页（?city=xxx 新页面打开） ============================ */
+  .grid.detail { grid-template-columns: minmax(0, 1fr); }
+  .detail-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 16px 10px;
+  }
+  .detail-title { font-size: 19px; font-weight: 600; color: #f0f2f7; }
+  .detail-title small { font-size: 12px; color: #7f8aa3; margin-left: 8px; font-weight: 400; }
+  .detail-map { height: calc(100vh - 230px); min-height: 420px; }
+  .back-link {
+    font-size: 12px;
+    color: #9aa3b8;
+    text-decoration: none;
+    border: 1px solid #33405c;
+    border-radius: 6px;
+    padding: 6px 12px;
+  }
+  .back-link:hover { color: #fff; border-color: #4b5b85; }
+
+  /* 卡片上的城市名标签（HTML 叠加层，备用；地图内也有 AMap.Text） */
+  .card-tag {
+    position: absolute;
+    top: 8px;
+    left: 10px;
+    z-index: 5;
+    background: rgba(15,20,32,.82);
+    border: 1px solid #2c3756;
+    color: #e8ecf5;
+    font-size: 12px;
+    padding: 3px 9px;
+    border-radius: 4px;
+    pointer-events: none;
+  }
+
+  /* ============================ 统一图例 ============================ */
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 18px;
+    padding: 10px 22px;
+    background: #121826;
+    border-top: 1px solid #222b40;
+    font-size: 12px;
+    color: #9aa3b8;
+  }
+  .legend .swatch {
+    display: inline-block;
+    width: 18px; height: 12px;
+    border-radius: 2px;
+    margin-right: 6px;
+    vertical-align: middle;
+    border: 1px solid #ff5a5f;
+    background: rgba(255,90,95,.28);
+  }
+  .legend .swatch-line {
+    display: inline-block;
+    width: 22px; height: 0;
+    border-top: 2px solid #ff5a5f;
+    margin-right: 6px;
+    vertical-align: middle;
+  }
+  .legend .scale-note { color: #6f7891; }
+  .legend .replace-note {
+    margin-left: auto;
+    color: #6f7891;
+    font-size: 11px;
+  }
+
+  /* ============================ 弹窗 ============================ */
+  .modal-mask {
+    position: fixed; inset: 0;
+    background: rgba(5,8,15,.75);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+  }
+  .modal-mask.show { display: flex; }
+  .modal {
+    width: min(900px, 94vw);
+    height: min(640px, 88vh);
+    background: #161d2e;
+    border: 1px solid #33405c;
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .modal-head {
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid #273049;
+  }
+  .modal-head h3 { font-size: 15px; }
+  .modal-head .close {
+    background: none; border: none; color: #9aa3b8;
+    font-size: 20px; cursor: pointer; line-height: 1;
+  }
+  .modal-head .close:hover { color: #fff; }
+
+  .empty {
+    grid-column: 1 / -1;
+    text-align: center;
+    color: #6f7891;
+    padding: 60px 20px;
+    font-size: 13px;
+  }
+  .empty a { color: #60a5fa; text-decoration: none; }
+  .empty a:hover { text-decoration: underline; }
+  .key-btn {
+    background: #2563eb; color: #fff; border: none;
+    padding: 8px 16px; border-radius: 6px; font-size: 13px;
+    cursor: pointer; transition: background .15s;
+  }
+  .key-btn:hover { background: #1d4ed8; }
+
+  /* Key 设置面板 */
+  .key-panel { width: min(440px, 92vw); height: auto; }
+  .key-panel-body { padding: 18px; }
+  .key-tip { font-size: 12px; color: #9aa3b8; line-height: 1.7; margin-bottom: 12px; }
+  .key-tip a { color: #60a5fa; text-decoration: none; }
+  .key-tip a:hover { text-decoration: underline; }
+  #keyInput {
+    width: 100%; padding: 10px 12px; border-radius: 6px;
+    border: 1px solid #33405c; background: #0d1220; color: #e6e9ef;
+    font-size: 13px; outline: none; font-family: monospace;
+  }
+  #keyInput:focus { border-color: #3b82f6; }
+  .key-actions { display: flex; gap: 10px; margin-top: 14px; justify-content: flex-end; }
+  .key-status { font-size: 11px; color: #6f7891; margin-top: 10px; }
+</style>
+</head>
+<body>
+
+<!-- ============================================================= -->
+<!-- 顶部：标题 + 比例尺切换 -->
+<!-- ============================================================= -->
+<header>
+  <h1>中国历史名称老城城墙范围对比<span class="sub">高德底图 · 统一比例尺</span></h1>
+  <div class="toolbar">
+    <label>底图</label>
+    <div class="btn-group" id="baseGroup">
+      <button data-base="normal" class="active">高德地图</button>
+      <button data-base="satellite">卫星地图</button>
+    </div>
+    <label>统一比例尺</label>
+    <div class="btn-group" id="scaleGroup">
+      <button data-mpp="80">概览 1:较大</button>
+      <button data-mpp="40" class="active">标准</button>
+      <button data-mpp="20">详细</button>
+      <button data-mpp="10">精细</button>
+    </div>
+    <button class="chip active" id="resetBtn" style="border-radius:6px;">重置视图</button>
+    <button class="chip" id="keyBtn" style="border-radius:6px;">🔑 设置高德 Key</button>
+  </div>
+</header>
+
+<!-- 城市选择 -->
+<div class="chip-row" id="chipRow"></div>
+
+<!-- ============================================================= -->
+<!-- 主体：地图网格 -->
+<!-- ============================================================= -->
+<main>
+  <div class="grid" id="grid"></div>
+</main>
+
+<!-- ============================================================= -->
+<!-- 统一图例 -->
+<!-- ============================================================= -->
+<div class="legend">
+  <span><span class="swatch"></span>老城城墙范围（高亮填充）</span>
+  <span><span class="swatch-line"></span>城墙轮廓线</span>
+  <span class="scale-note">所有子图按同一地面分辨率（米/像素）渲染，大小可直接对比</span>
+  <span class="replace-note">多边形数据为近似示意，可在源码 <code>CITY_WALL_DATA</code> 中替换为精确坐标</span>
+</div>
+
+<!-- 高德 Key 设置面板 -->
+<div class="modal-mask" id="keyPanel">
+  <div class="modal key-panel">
+    <div class="modal-head">
+      <h3>设置高德地图 Key</h3>
+      <button class="close" id="keyPanelClose">×</button>
+    </div>
+    <div class="key-panel-body">
+      <p class="key-tip">
+        填入你的「Web 端(JS API)」Key，保存后页面自动重载并加载地图。<br/>
+        Key 仅保存在你本机浏览器（localStorage），不会被上传或发送给他人。<br/>
+        申请地址：<a href="https://console.amap.com/dev/key/app" target="_blank">console.amap.com/dev/key/app</a>
+      </p>
+      <input type="text" id="keyInput" placeholder="在此粘贴你的高德 Key" autocomplete="off" spellcheck="false" />
+      <div class="key-status" id="keyStatus"></div>
+      <div class="key-actions">
+        <button class="chip" id="keyClear" style="border-radius:6px;">清除已存 Key</button>
+        <button class="chip active" id="keySave" style="border-radius:6px;">保存并重载</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ================================================================
+ * ① 高德地图密钥配置
+ *    方式 A（推荐，无需改代码）：在页面右上角点「🔑 设置高德 Key」，
+ *           在弹窗里粘贴你的 Key，它会保存在你本机浏览器（localStorage）。
+ *    方式 B（写死在源码里）：把下面的 AMAP_KEY 换成你的 Key。
+ *    获取地址：https://console.amap.com/dev/key/app
+ *    注意：需开通 "Web端(JS API)" 服务，并把访问域名加入 Key 的白名单。
+ * ================================================================ */
+const AMAP_KEY = "YOUR_AMAP_KEY";   // 方式 B：写死在此（留空占位符则走方式 A）
+const LS_KEY = "amap_js_key";
+
+// 取生效的 Key：优先源码常量，其次浏览器本地存储
+function getAmapKey() {
+  if (AMAP_KEY && AMAP_KEY !== "YOUR_AMAP_KEY") return AMAP_KEY;
+  try { return localStorage.getItem(LS_KEY) || null; } catch (e) { return null; }
+}
+function maskKey(k) {
+  if (!k) return "未设置";
+  return k.length <= 8 ? "••••" : k.slice(0, 4) + "••••" + k.slice(-4);
+}
+
+/* ================================================================
+ * ② 城墙范围数据（可替换）
+ *    每座城市一个对象：
+ *      id       : 唯一标识
+ *      name     : 城市名
+ *      dynasty  : 城墙所属朝代/城名
+ *      center   : 地图中心点 [lng, lat]
+ *      path     : [[lng, lat], ...] —— 城墙范围多边形顶点（顺时针或逆时针均可）
+ *                 如需更精确数据，可替换为 GeoJSON 坐标或实测轮廓点。
+ *    数据来源：OpenStreetMap 真实城墙/护城河/环城路矢量 + 城门锚点，
+ *             已转换为高德底图一致的 GCJ-02 坐标；周长/面积对照史料校验。
+ *             城墙已拆的城市（杭州/苏州/扬州/洛阳）以护城河、环城路
+ *             及城门位置还原城墙走向，误差约 30~80 米。
+ * ================================================================ */
+const CITY_WALL_DATA = [
+  {
+    id: "beijing", name: "北京", nameEn: "Beijing", dynasty: "明清北京城·内外城",
+    center: [116.393, 39.913],
+    // 数据来源：内城——OSM 内城护城河实测中心线（西 597880426 / 北 55886288+1162067764 / 东 597880433），
+    //           各面均与二环、城门点位（西直门、阜成门、复兴门、建国门、朝阳门、东直门、安定门、德胜门）吻合；
+    //           外城（嘉靖三十二年筑）——OSM 南护城河实测中心线（652409512 / 1162000436 / 1162000434）及西北角连接段（597897099），
+    //           外城北侧即内城南墙，合并后呈"凸"字形
+    path: [
+      [116.3666, 39.94779], [116.37234, 39.94914], [116.37775, 39.94976],
+      [116.37918, 39.95038], [116.38016, 39.95036], [116.38139, 39.94963],
+      [116.38249, 39.94938], [116.40213, 39.94948], [116.40873, 39.95024],
+      [116.41509, 39.94975], [116.43017, 39.9502], [116.43413, 39.94925],
+      [116.43425, 39.9424], [116.43497, 39.94149], [116.43498, 39.94101],
+      [116.43427, 39.93988], [116.4352, 39.9251], [116.43571, 39.92473],
+      [116.43571, 39.92418], [116.43531, 39.92375], [116.43669, 39.90411],
+      [116.43739, 39.90296], [116.4371, 39.90225], [116.43707, 39.90119],
+      [116.43758, 39.90054], [116.44228, 39.89947], [116.44312, 39.89901],
+      [116.44344, 39.89852], [116.4436, 39.89315], [116.44565, 39.87897],
+      [116.44542, 39.87786], [116.44415, 39.87536], [116.44352, 39.87225],
+      [116.44304, 39.87187], [116.42305, 39.87279], [116.40339, 39.87238],
+      [116.38782, 39.87163], [116.35168, 39.86895], [116.3508, 39.8695],
+      [116.3501, 39.87529], [116.34953, 39.88311], [116.34962, 39.89305],
+      [116.34915, 39.89982], [116.34984, 39.90015], [116.3572, 39.90044],
+      [116.35766, 39.9007], [116.35618, 39.90195], [116.35594, 39.92156],
+      [116.35543, 39.92222], [116.35532, 39.92503], [116.35579, 39.92553],
+      [116.35517, 39.93782], [116.355, 39.93943], [116.3544, 39.93988],
+      [116.35426, 39.94125], [116.35476, 39.94168], [116.35465, 39.94266],
+      [116.35506, 39.94352],
+    ]
+  },
+  {
+    id: "xian", name: "西安", nameEn: "Xi'an", dynasty: "明清西安府城",
+    center: [108.9496, 34.2637],
+    // 数据来源：OSM 城门锚点+环城西路实测位置+实测边长拟合
+    path: [
+      [108.92561, 34.25138], [108.96702, 34.25195], [108.97344, 34.25127],
+      [108.97355, 34.27618], [108.96702, 34.27616], [108.93302, 34.2757],
+      [108.92561, 34.27539],
+    ]
+  },
+  {
+    id: "luoyang", name: "洛阳", nameEn: "Luoyang", dynasty: "金元明清洛阳府城",
+    center: [112.4771, 34.6842],
+    // 数据来源：OSM 实测城墙残段（西墙 4 段）+ 丽景门/建安门/安喜门城门锚点；
+    //           东墙沿新街（东大街东口即建春门）、北墙沿玄武门大街南侧、南墙沿九都东路（南门口街南端即长夏门）
+    path: [
+      [112.47172, 34.67395], [112.47162, 34.676], [112.4722, 34.67674],
+      [112.47171, 34.67945], [112.47146, 34.68139], [112.47131, 34.68217],
+      [112.47093, 34.68411], [112.47037, 34.68657], [112.47043, 34.68901],
+      [112.47322, 34.68991], [112.47851, 34.691], [112.48219, 34.69118],
+      [112.48448, 34.69148], [112.48638, 34.69187], [112.48665, 34.69105],
+      [112.487, 34.68887], [112.48735, 34.68734], [112.4879, 34.6849],
+      [112.48814, 34.68359], [112.48823, 34.6813], [112.48832, 34.67949],
+      [112.48843, 34.6777], [112.48748, 34.67765], [112.48648, 34.67743],
+      [112.48344, 34.67678], [112.48113, 34.67637], [112.47979, 34.67612],
+      [112.47633, 34.67554], [112.47519, 34.67526],
+    ]
+  },
+  {
+    id: "kaifeng", name: "开封", nameEn: "Kaifeng", dynasty: "明清开封府城",
+    center: [114.3531, 34.8002],
+    // 数据来源：OSM 现存城墙墙体轮廓
+    path: [
+      [114.3338, 34.79998], [114.33309, 34.79852], [114.33304, 34.79734],
+      [114.33248, 34.79571], [114.33361, 34.79377], [114.33347, 34.79272],
+      [114.33232, 34.78741], [114.33172, 34.78656], [114.33201, 34.78575],
+      [114.33263, 34.78515], [114.34002, 34.78434], [114.34522, 34.78343],
+      [114.34888, 34.78253], [114.34951, 34.78186], [114.35069, 34.78179],
+      [114.35115, 34.78228], [114.35267, 34.78229], [114.35621, 34.78163],
+      [114.35991, 34.78168], [114.36292, 34.78099], [114.36488, 34.78182],
+      [114.36506, 34.78303], [114.36675, 34.78572], [114.36824, 34.7889],
+      [114.37017, 34.7976], [114.37199, 34.79951], [114.3721, 34.80032],
+      [114.37236, 34.80337], [114.37194, 34.80502], [114.3727, 34.80922],
+      [114.37348, 34.81077], [114.37329, 34.81107], [114.37444, 34.81505],
+      [114.37451, 34.81675], [114.3738, 34.81735], [114.37098, 34.81784],
+      [114.35837, 34.81913], [114.35427, 34.81931], [114.35223, 34.8192],
+      [114.3471, 34.81833], [114.34246, 34.81869], [114.34086, 34.81809],
+      [114.33964, 34.81638], [114.33765, 34.81185], [114.33532, 34.80205],
+      [114.3342, 34.80107],
+    ]
+  },
+  {
+    id: "nanjing", name: "南京", nameEn: "Nanjing", dynasty: "明南京京城",
+    center: [118.7881, 32.052],
+    // 数据来源：OSM 明城墙实测墙段（historic=citywalls / barrier=city_wall）按走向编排成环；
+    //           西墙石头城—草场门段沿石头城路直上（剔除 OSM 中绕进江苏第二师范学院的 250m 错段）；
+    //           南墙西段沿城墙南路（墙在路北侧）西行至凤台路南端，再沿凤台路北接集庆门；
+    //           缺口处（太平门、光华门以西、中华门以西）按城门与道路走向连接；
+    //           城墙沿玄武湖西岸与南岸（台城）绕行，玄武湖在城墙之外
+    path: [
+      [118.82493, 32.02356], [118.82268, 32.02257], [118.81782, 32.0217],
+      [118.81416, 32.02221], [118.79839, 32.02304], [118.79674, 32.01622],
+      [118.79624, 32.01448], [118.7958, 32.01375], [118.79462, 32.00971],
+      [118.79239, 32.00795], [118.79052, 32.00797], [118.78995, 32.00833],
+      [118.78915, 32.00959], [118.78834, 32.0101], [118.78101, 32.01226],
+      [118.77442, 32.01346], [118.77264, 32.01341], [118.7698, 32.01428],
+      [118.76842, 32.01437], [118.76662, 32.01492], [118.76809, 32.01917],
+      [118.76842, 32.01917], [118.7695, 32.02594], [118.76968, 32.03261],
+      [118.76936, 32.03451], [118.76776, 32.03909], [118.76601, 32.04229],
+      [118.7637, 32.04442], [118.76153, 32.04577], [118.76015, 32.04623],
+      [118.759, 32.04634], [118.7589, 32.04616], [118.75756, 32.04754],
+      [118.7539, 32.04993], [118.75245, 32.05143], [118.75275, 32.05439],
+      [118.75118, 32.05884], [118.75066, 32.06336], [118.74762, 32.06846],
+      [118.74582, 32.06948], [118.74496, 32.07073], [118.74594, 32.07414],
+      [118.74592, 32.07479], [118.74669, 32.07559], [118.74678, 32.076],
+      [118.74656, 32.07883], [118.74688, 32.07952], [118.74773, 32.08],
+      [118.74786, 32.0809], [118.74815, 32.08138], [118.74814, 32.08224],
+      [118.74755, 32.08293], [118.7479, 32.08341], [118.7479, 32.08414],
+      [118.7476, 32.08448], [118.7469, 32.08479], [118.74683, 32.08582],
+      [118.74674, 32.08737], [118.74776, 32.08841], [118.74739, 32.09013],
+      [118.74747, 32.09188], [118.74718, 32.09197], [118.7466, 32.09286],
+      [118.74546, 32.09302], [118.74524, 32.09277], [118.74477, 32.0931],
+      [118.74493, 32.0933], [118.7446, 32.0944], [118.74812, 32.0959],
+      [118.74941, 32.09584], [118.75051, 32.09612], [118.75084, 32.09602],
+      [118.75151, 32.09534], [118.75223, 32.0936], [118.75319, 32.09219],
+      [118.7551, 32.08753], [118.7562, 32.08704], [118.76105, 32.08817],
+      [118.76329, 32.08896], [118.76457, 32.08985], [118.76745, 32.09033],
+      [118.76979, 32.09002], [118.77299, 32.0889], [118.77556, 32.08855],
+      [118.77909, 32.08841], [118.78395, 32.08854], [118.78549, 32.08891],
+      [118.78678, 32.08869], [118.78684, 32.08889], [118.78774, 32.08881],
+      [118.78791, 32.08898], [118.78822, 32.08894], [118.78815, 32.08838],
+      [118.78872, 32.08638], [118.78808, 32.08568], [118.78667, 32.08547],
+      [118.78632, 32.08023], [118.7869, 32.07383], [118.78865, 32.06599],
+      [118.79372, 32.06532], [118.79731, 32.06212], [118.80497, 32.06109],
+      [118.80572, 32.06151], [118.80669, 32.06156], [118.80727, 32.06144],
+      [118.80806, 32.06122], [118.80886, 32.061], [118.80917, 32.06083],
+      [118.80955, 32.06038], [118.80977, 32.06005], [118.80975, 32.05969],
+      [118.81008, 32.05866], [118.81284, 32.05828], [118.81305, 32.05832],
+      [118.81303, 32.05794], [118.81345, 32.05792], [118.81586, 32.05797],
+      [118.81837, 32.05814], [118.82118, 32.0585], [118.82233, 32.0584],
+      [118.82347, 32.05728], [118.82162, 32.05566], [118.81992, 32.0531],
+      [118.8254, 32.05184], [118.82834, 32.05099], [118.8279, 32.04858],
+      [118.83102, 32.04566], [118.83146, 32.045], [118.82923, 32.04156],
+      [118.82738, 32.03917], [118.82708, 32.03794], [118.82643, 32.03077],
+      [118.82573, 32.02843], [118.82536, 32.02609], [118.8254, 32.02503],
+    ]
+  },
+  {
+    id: "hangzhou", name: "杭州", nameEn: "Hangzhou", dynasty: "明清杭州府城",
+    center: [120.1716, 30.2502],
+    // 数据来源：OSM 环城路+湖滨/南山路+万松岭+9 座城门锚点
+    path: [
+      [120.16295, 30.2508], [120.16263, 30.25016], [120.16173, 30.2498],
+      [120.16068, 30.24871], [120.16071, 30.24734], [120.16048, 30.24707],
+      [120.16081, 30.24585], [120.15818, 30.24135], [120.15828, 30.23745],
+      [120.15778, 30.2359], [120.15626, 30.23357], [120.15943, 30.23153],
+      [120.15946, 30.22982], [120.15996, 30.22878], [120.16072, 30.22817],
+      [120.164, 30.22726], [120.16631, 30.22636], [120.16675, 30.22598],
+      [120.16927, 30.22572], [120.1713, 30.22512], [120.17234, 30.22516],
+      [120.17404, 30.228], [120.17554, 30.23167], [120.17633, 30.23537],
+      [120.17746, 30.23741], [120.17916, 30.23889], [120.18065, 30.24072],
+      [120.1817, 30.24265], [120.18231, 30.2446], [120.18356, 30.24588],
+      [120.18552, 30.24917], [120.18609, 30.24956], [120.18675, 30.25093],
+      [120.1872, 30.25316], [120.18715, 30.25659], [120.18748, 30.2576],
+      [120.18722, 30.25811], [120.18733, 30.26051], [120.18767, 30.26147],
+      [120.18752, 30.26258], [120.18788, 30.26372], [120.18769, 30.26403],
+      [120.188, 30.26576], [120.18754, 30.26815], [120.18756, 30.27016],
+      [120.18691, 30.27082], [120.18651, 30.27185], [120.18595, 30.27461],
+      [120.18451, 30.27528], [120.18391, 30.27527], [120.18313, 30.27491],
+      [120.18215, 30.27524], [120.17971, 30.27464], [120.17872, 30.2748],
+      [120.17711, 30.27452], [120.17514, 30.27456], [120.17081, 30.27387],
+      [120.16569, 30.27365], [120.15944, 30.27294], [120.15878, 30.27314],
+      [120.15664, 30.27292], [120.15525, 30.27235], [120.15562, 30.27107],
+      [120.15529, 30.27001], [120.1569, 30.26425], [120.15747, 30.26327],
+      [120.15731, 30.26298], [120.15807, 30.25981], [120.15849, 30.25921],
+      [120.15861, 30.25855], [120.15836, 30.25814], [120.16155, 30.25394],
+      [120.16289, 30.25166],
+    ]
+  },
+  {
+    id: "suzhou", name: "苏州", nameEn: "Suzhou", dynasty: "明清苏州府城",
+    center: [120.6248, 31.3085],
+    // 数据来源：OSM 外城河闭合环（城墙沿线）
+    path: [
+      [120.64539, 31.2903], [120.64407, 31.2896], [120.63025, 31.28795],
+      [120.62424, 31.28729], [120.61895, 31.28703], [120.61784, 31.28667],
+      [120.61471, 31.28649], [120.61384, 31.2868], [120.61272, 31.29146],
+      [120.61204, 31.2931], [120.61072, 31.30076], [120.60993, 31.30291],
+      [120.6086, 31.30563], [120.60689, 31.30662], [120.60604, 31.30764],
+      [120.60534, 31.31285], [120.60427, 31.31496], [120.60494, 31.31736],
+      [120.60424, 31.32277], [120.60488, 31.32321], [120.60756, 31.32379],
+      [120.6092, 31.32611], [120.61076, 31.32672], [120.62552, 31.32942],
+      [120.62842, 31.32958], [120.63307, 31.33052], [120.63455, 31.33023],
+      [120.63875, 31.33038], [120.63924, 31.3299], [120.63953, 31.3288],
+      [120.64127, 31.32002], [120.64009, 31.31751], [120.64054, 31.31415],
+      [120.6417, 31.31115], [120.64264, 31.30726],
+    ]
+  },
+  {
+    id: "yangzhou", name: "扬州", nameEn: "Yangzhou", dynasty: "明清扬州府城",
+    center: [119.4396, 32.3927],
+    // 数据来源：OSM 实测——西墙二道河(西护城河 119.4207~119.4229，墙线取东侧约30m)；
+    //           北墙北护城河(119.4213→119.4476，纬 32.4022→32.4046，墙线取南侧约30m)；
+    //           东墙由东关城门(historic=city_gate, 119.4462,32.3998)定线，北段贴便益门大街、
+    //           南段贴康山街东端街巷；泰州路与古运河均在墙外 120~190m；
+    //           南墙南通西路—南通东路(纬 32.3850~32.3857)，含挹江门、徐凝门、南门三处城门
+    path: [
+      [119.42867, 32.38311], [119.42827, 32.38491], [119.42817, 32.38641],
+      [119.42757, 32.39351], [119.42717, 32.39551], [119.42697, 32.39802],
+      [119.42707, 32.40052], [119.43107, 32.40061], [119.43596, 32.40001],
+      [119.43945, 32.4005], [119.44484, 32.40069], [119.44773, 32.40159],
+      [119.45082, 32.40238], [119.45222, 32.40238], [119.45192, 32.40028],
+      [119.45182, 32.39788], [119.45202, 32.39308], [119.45212, 32.38808],
+      [119.45222, 32.38348], [119.44993, 32.38328], [119.44204, 32.3833],
+      [119.43905, 32.3834], [119.43346, 32.38371], [119.43116, 32.38381],
+    ]
+  }
+];
+
+/* ================================================================
+ * 统一样式
+ * ================================================================ */
+const WALL_STYLE = {
+  strokeColor: "#ff5a5f",
+  strokeWeight: 2,
+  strokeOpacity: 0.95,
+  fillColor: "#ff5a5f",
+  fillOpacity: 0.28,
+  cursor: "pointer"
+};
+const WALL_STYLE_HOVER = {
+  strokeColor: "#ffd166",
+  strokeWeight: 3,
+  fillOpacity: 0.45
+};
+
+/* ================================================================
+ * 工具函数
+ * ================================================================ */
+const EARTH_R = 6378137;          // 墨卡托地球半径（米）
+
+// 目标地面分辨率（米/像素） -> 某纬度下所需的高德 zoom
+// 原理：Web 墨卡托分辨率 res = cos(lat) * 2πR / (256 * 2^zoom)
+function zoomForResolution(targetMetersPerPixel, lat) {
+  const cosLat = Math.cos(lat * Math.PI / 180);
+  const z = Math.log2((cosLat * 2 * Math.PI * EARTH_R) / (256 * targetMetersPerPixel));
+  return Math.max(3, Math.min(18, z)); // 高德 zoom 范围 3~18
+}
+
+// 两点间球面距离（米）—— Haversine
+function haversine(a, b) {
+  const toRad = d => d * Math.PI / 180;
+  const dLat = toRad(b[1] - a[1]);
+  const dLng = toRad(b[0] - a[0]);
+  const s = Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(a[1])) * Math.cos(toRad(b[1])) * Math.sin(dLng / 2) ** 2;
+  return 2 * EARTH_R * Math.asin(Math.sqrt(s));
+}
+
+// 多边形周长（米）与面积（平方米，球面近似）
+function polygonStats(path) {
+  const pts = path.slice();
+  if (pts[0][0] !== pts[pts.length - 1][0] || pts[0][1] !== pts[pts.length - 1][1]) {
+    pts.push(pts[0]);
+  }
+  let perimeter = 0;
+  for (let i = 0; i < pts.length - 1; i++) perimeter += haversine(pts[i], pts[i + 1]);
+
+  // 球面多边形面积（L'Huilier 定理简化 / 等距圆柱近似）
+  let area = 0;
+  const n = pts.length - 1;
+  for (let i = 0; i < n; i++) {
+    const [x1, y1] = pts[i], [x2, y2] = pts[(i + 1) % n];
+    area += (x2 - x1) * (Math.PI / 180) * (2 + Math.sin(y1 * Math.PI / 180) + Math.sin(y2 * Math.PI / 180));
+  }
+  area = Math.abs(area * EARTH_R * EARTH_R / 2);
+  return { perimeter, area };
+}
+
+const fmtKm = m => (m / 1000).toFixed(2) + " km";
+const fmtKm2 = m2 => (m2 / 1_000_000).toFixed(2) + " km²";
+
+/* ================================================================
+ * 状态
+ * ================================================================ */
+let currentMPP = 40;                 // 当前统一比例尺（米/像素）
+let currentBaseLayer = "normal";     // 当前底图：normal 高德地图 | satellite 卫星地图
+const selected = new Set(CITY_WALL_DATA.map(c => c.id)); // 选中的城市
+const mapInstances = {};             // id -> { map, polygon, text }
+let DETAIL_CITY = null;              // 地址栏带 ?city=<id> 时为单城详情页
+
+/* ================================================================
+ * 底图图层：高德标准地图 / 卫星地图（叠加路网注记）
+ * ================================================================ */
+function getBaseLayers(type) {
+  if (type === "satellite") {
+    return [
+      new AMap.TileLayer.Satellite({ zIndex: 10 }),
+      new AMap.TileLayer.RoadNet({ zIndex: 11 })
+    ];
+  }
+  return [new AMap.TileLayer({ zIndex: 1 })];
+}
+
+/* 切换所有已渲染地图（含弹窗地图）的底图 */
+function applyBaseLayerToAll(type) {
+  currentBaseLayer = type;
+  const apply = map => {
+    if (!map) return;
+    try { map.setLayers(getBaseLayers(type)); } catch (e) { console.warn("底图切换失败", e); }
+  };
+  Object.values(mapInstances).forEach(inst => apply(inst.map));
+}
+
+/* ================================================================
+ * 渲染：城市选择 chips
+ * ================================================================ */
+function renderChips() {
+  const row = document.getElementById("chipRow");
+  row.innerHTML = "";
+  CITY_WALL_DATA.forEach(city => {
+    const chip = document.createElement("div");
+    chip.className = "chip" + (selected.has(city.id) ? " active" : "");
+    chip.textContent = city.name;
+    chip.onclick = () => {
+      if (selected.has(city.id)) {
+        if (selected.size <= 1) return; // 至少保留一个
+        selected.delete(city.id);
+      } else {
+        selected.add(city.id);
+      }
+      renderChips();
+      renderGrid();
+    };
+    row.appendChild(chip);
+  });
+}
+
+/* ================================================================
+ * 渲染：地图网格
+ * ================================================================ */
+function renderGrid() {
+  const grid = document.getElementById("grid");
+  const cities = CITY_WALL_DATA.filter(c => selected.has(c.id));
+
+  // 销毁不再需要的地图实例
+  Object.keys(mapInstances).forEach(id => {
+    if (!selected.has(id)) {
+      const inst = mapInstances[id];
+      inst.map && inst.map.destroy();
+      delete mapInstances[id];
+    }
+  });
+
+  grid.innerHTML = "";
+  if (!cities.length) {
+    grid.innerHTML = '<div class="empty">请至少选择一个城市</div>';
+    return;
+  }
+
+  cities.forEach(city => {
+    const card = document.createElement("div");
+    card.className = "card";
+    const stats = polygonStats(city.path);
+    card.innerHTML = `
+      <div class="card-head">
+        <div class="card-title">${city.name}<small>${city.nameEn}</small></div>
+        <div class="card-dynasty">${city.dynasty}</div>
+      </div>
+      <div class="map-wrap">
+        <div class="card-tag">${city.name}</div>
+        <div class="map-container" id="map_${city.id}"></div>
+      </div>
+      <div class="card-foot">
+        <span>周长 <b>${fmtKm(stats.perimeter)}</b></span>
+        <span>面积 <b>${fmtKm2(stats.area)}</b></span>
+        <span>尺度 <b>${currentMPP} m/px</b></span>
+      </div>`;
+    card.onclick = () => openCityPage(city);
+    grid.appendChild(card);
+  });
+
+  // 等 DOM 挂载后初始化地图
+  cities.forEach(city => initMap(city));
+}
+
+/* ================================================================
+ * 单城详情页：新页面打开（?city=<id>）
+ * ================================================================ */
+function openCityPage(city) {
+  const url = new URL(location.href);
+  url.searchParams.set("city", city.id);
+  url.searchParams.set("mpp", String(currentMPP));
+  url.searchParams.set("base", currentBaseLayer);
+  window.open(url.toString(), "_blank");
+}
+
+function renderDetail(city) {
+  const chipRow = document.getElementById("chipRow");
+  if (chipRow) chipRow.style.display = "none";
+  const grid = document.getElementById("grid");
+  grid.classList.add("detail");
+  const stats = polygonStats(city.path);
+  grid.innerHTML = `
+    <div class="card">
+      <div class="detail-head">
+        <div>
+          <div class="detail-title">${city.name}<small>${city.nameEn}</small></div>
+          <div class="card-dynasty">${city.dynasty}</div>
+        </div>
+        <a class="back-link" href="${location.pathname}">← 返回八城对比</a>
+      </div>
+      <div class="map-wrap detail-map">
+        <div class="map-container" id="map_${city.id}"></div>
+      </div>
+      <div class="card-foot">
+        <span>周长 <b>${fmtKm(stats.perimeter)}</b></span>
+        <span>面积 <b>${fmtKm2(stats.area)}</b></span>
+        <span>尺度 <b>${currentMPP} m/px</b></span>
+      </div>
+    </div>`;
+  initMap(city);
+}
+
+/* ================================================================
+ * 初始化单张地图（统一比例尺）
+ * ================================================================ */
+function initMap(city) {
+  const container = document.getElementById(`map_${city.id}`);
+  if (!container) return;
+
+  const zoom = zoomForResolution(currentMPP, city.center[1]);
+
+  const map = new AMap.Map(container, {
+    center: city.center,
+    zoom: zoom,
+    viewMode: "2D",
+    mapStyle: "amap://styles/normal",
+    layers: getBaseLayers(currentBaseLayer),
+    features: ["bg", "road", "building"],
+    zoomEnable: true,
+    dragEnable: true,
+    doubleClickZoom: true
+  });
+
+  // 统一比例尺：以目标地面分辨率精确设定 zoom（小数级），保证各图尺度一致
+  map.on("complete", () => {
+    map.setZoomAndCenter(zoom, city.center, false, 0);
+  });
+
+  // 比例尺控件 —— 各图因分辨率一致，比例尺长度/数值也一致
+  map.addControl(new AMap.Scale());
+
+  // 绘制城墙多边形
+  const polygon = new AMap.Polygon({
+    path: city.path,
+    ...WALL_STYLE
+  });
+  map.add(polygon);
+
+  // 高亮交互
+  polygon.on("mouseover", () => polygon.setOptions(WALL_STYLE_HOVER));
+  polygon.on("mouseout", () => polygon.setOptions(WALL_STYLE));
+
+  // 城市名称标注（地图内文本 + HTML 叠加层双保险）
+  const text = new AMap.Text({
+    text: city.name,
+    anchor: "center",
+    center: true,
+    position: city.center,
+    style: {
+      "background-color": "rgba(15,20,32,0.85)",
+      "border": "1px solid rgba(255,90,95,0.7)",
+      "color": "#fff",
+      "font-size": "13px",
+      "font-weight": "600",
+      "padding": "2px 8px",
+      "border-radius": "4px"
+    },
+    offset: new AMap.Pixel(0, -70)
+  });
+  text.setMap(map);
+
+  mapInstances[city.id] = { map, polygon, text };
+}
+
+/* 应用新的统一比例尺到所有已渲染地图 */
+function applyScaleToAll(mpp) {
+  currentMPP = mpp;
+  Object.entries(mapInstances).forEach(([id, inst]) => {
+    const city = CITY_WALL_DATA.find(c => c.id === id);
+    if (!city) return;
+    const z = zoomForResolution(mpp, city.center[1]);
+    inst.map.setZoomAndCenter(z, city.center, false, 150);
+  });
+  // 更新卡片上的尺度文本
+  document.querySelectorAll(".card-foot span:last-child b").forEach(el => {
+    el.textContent = `${mpp} m/px`;
+  });
+}
+
+/* ================================================================
+ * 事件绑定
+ * ================================================================ */
+function bindEvents() {
+  // 底图切换：高德地图 / 卫星地图
+  document.querySelectorAll("#baseGroup button").forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll("#baseGroup button").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      applyBaseLayerToAll(btn.dataset.base);
+    };
+  });
+
+  // 比例尺切换
+  document.querySelectorAll("#scaleGroup button").forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll("#scaleGroup button").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      applyScaleToAll(parseFloat(btn.dataset.mpp));
+    };
+  });
+
+  // 重置视图：恢复默认比例尺 + 全部城市选中
+  document.getElementById("resetBtn").onclick = () => {
+    currentMPP = 40;
+    document.querySelectorAll("#scaleGroup button").forEach(b => {
+      b.classList.toggle("active", b.dataset.mpp === "40");
+    });
+    if (DETAIL_CITY) {
+      applyBaseLayerToAll("normal");
+      document.querySelectorAll("#baseGroup button").forEach(b => {
+        b.classList.toggle("active", b.dataset.base === "normal");
+      });
+      applyScaleToAll(40);
+      return;
+    }
+    selected.clear();
+    CITY_WALL_DATA.forEach(c => selected.add(c.id));
+    renderChips();
+    renderGrid();
+  };
+
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape") closeKeyPanel();
+  });
+
+  bindKeyPanel();
+}
+
+/* ================================================================
+ * 启动：动态加载高德 JS API
+ * ================================================================ */
+function loadAmap() {
+  return new Promise((resolve, reject) => {
+    if (window.AMap) return resolve(AMap);
+    const key = getAmapKey();
+    if (!key) {
+      console.warn("未配置高德地图 Key，地图暂未加载。请点击右上角「设置高德 Key」填入。");
+      renderFallback();
+      return reject(new Error("AMAP_KEY not configured"));
+    }
+    const script = document.createElement("script");
+    script.src =
+      `https://webapi.amap.com/maps?v=2.0&key=${key}&plugin=AMap.Scale,AMap.Polygon,AMap.Text,AMap.Pixel,AMap.TileLayer.Satellite,AMap.TileLayer.RoadNet`;
+    script.onload = () => resolve(window.AMap);
+    script.onerror = () => reject(new Error("高德 JS API 加载失败，请检查 Key、域名白名单与网络"));
+    document.head.appendChild(script);
+  });
+}
+
+// 未配置 Key 时的引导提示
+function renderFallback() {
+  const grid = document.getElementById("grid");
+  grid.innerHTML = `
+    <div class="empty">
+      <p style="font-size:15px;color:#c0c8dc;margin-bottom:14px;">
+        尚未配置高德地图 Key，地图暂未加载。
+      </p>
+      <button class="key-btn" id="fallbackKeyBtn">🔑 点击设置高德 Key</button>
+      <p style="color:#6f7891;margin-top:14px;font-size:12px;line-height:1.8;">
+        Key 仅保存在你本机浏览器，不会上传或发给他人。<br/>
+        申请地址：
+        <a href="https://console.amap.com/dev/key/app" target="_blank">console.amap.com/dev/key/app</a>
+      </p>
+    </div>`;
+  const btn = document.getElementById("fallbackKeyBtn");
+  if (btn) btn.onclick = openKeyPanel;
+}
+
+/* ================================================================
+ * Key 设置面板交互
+ * ================================================================ */
+function openKeyPanel() {
+  const panel = document.getElementById("keyPanel");
+  const input = document.getElementById("keyInput");
+  const status = document.getElementById("keyStatus");
+  const cur = getAmapKey();
+  input.value = cur ? cur : "";
+  status.textContent = cur ? `当前已存：${maskKey(cur)}` : "当前未设置 Key";
+  panel.classList.add("show");
+  setTimeout(() => input.focus(), 30);
+}
+function closeKeyPanel() {
+  document.getElementById("keyPanel").classList.remove("show");
+}
+function bindKeyPanel() {
+  document.getElementById("keyBtn").onclick = openKeyPanel;
+  document.getElementById("keyPanelClose").onclick = closeKeyPanel;
+  document.getElementById("keyPanel").onclick = e => {
+    if (e.target.id === "keyPanel") closeKeyPanel();
+  };
+  document.getElementById("keySave").onclick = () => {
+    const v = document.getElementById("keyInput").value.trim();
+    if (!v) {
+      document.getElementById("keyStatus").textContent = "请先输入 Key";
+      return;
+    }
+    try { localStorage.setItem(LS_KEY, v); } catch (e) {}
+    location.reload();
+  };
+  document.getElementById("keyClear").onclick = () => {
+    try { localStorage.removeItem(LS_KEY); } catch (e) {}
+    document.getElementById("keyInput").value = "";
+    location.reload();
+  };
+}
+
+/* ================================================================
+ * 入口
+ * ================================================================ */
+(function init() {
+  // 若源码里已写死真实 Key，则隐藏页面输入按钮（避免误解）
+  if (AMAP_KEY && AMAP_KEY !== "YOUR_AMAP_KEY") {
+    const kb = document.getElementById("keyBtn");
+    if (kb) kb.style.display = "none";
+  }
+
+  // 地址栏参数：?city=<id> 打开单城详情页；mpp / base 继承对比页当前设置
+  const params = new URLSearchParams(location.search);
+  const mpp = parseFloat(params.get("mpp"));
+  if ([10, 20, 40, 80].includes(mpp)) currentMPP = mpp;
+  const base = params.get("base");
+  if (base === "satellite" || base === "normal") currentBaseLayer = base;
+  DETAIL_CITY = CITY_WALL_DATA.find(c => c.id === params.get("city")) || null;
+
+  document.querySelectorAll("#scaleGroup button").forEach(b => {
+    b.classList.toggle("active", parseFloat(b.dataset.mpp) === currentMPP);
+  });
+  document.querySelectorAll("#baseGroup button").forEach(b => {
+    b.classList.toggle("active", b.dataset.base === currentBaseLayer);
+  });
+
+  if (!DETAIL_CITY) renderChips();
+  bindEvents();
+  loadAmap()
+    .then(() => (DETAIL_CITY ? renderDetail(DETAIL_CITY) : renderGrid()))
+    .catch(err => {
+      console.error(err);
+      if (!DETAIL_CITY) renderChips(); // 保留切换 UI
+    });
+})();
+</script>
+</body>
+</html>
