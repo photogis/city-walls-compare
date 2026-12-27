@@ -3,3 +3,8 @@
 .screenshots/
 .trae-html-share-packages/
 *.log
+
+# 早期抓取 OSM 时残留的错误响应文件
+luoyang_all.json
+nanjing_jh.json
+nanjing_tpm.json
