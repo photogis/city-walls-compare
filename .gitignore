@@ -3,6 +3,7 @@
 .screenshots/
 .trae-html-share-packages/
 *.log
+.ghconfig/
 
 # 早期抓取 OSM 时残留的错误响应文件
 luoyang_all.json
