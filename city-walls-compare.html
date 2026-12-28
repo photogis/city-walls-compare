@@ -2,7 +2,8 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#161c2c" />
 <title>中国历史名称老城城墙范围对比 · 高德底图</title>
 <style>
   /* ============================ 基础样式 ============================ */
@@ -14,8 +15,15 @@
     background: #0f1420;
     color: #e6e9ef;
     min-height: 100vh;
+    min-height: 100dvh;
     display: flex;
     flex-direction: column;
+    overflow-x: hidden;
+    -webkit-text-size-adjust: 100%;
+  }
+  button, .chip, .card, .back-link {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
   }
 
   /* ============================ 顶部栏 ============================ */
@@ -284,6 +292,83 @@
   #keyInput:focus { border-color: #3b82f6; }
   .key-actions { display: flex; gap: 10px; margin-top: 14px; justify-content: flex-end; }
   .key-status { font-size: 11px; color: #6f7891; margin-top: 10px; }
+
+  /* ============================ 触屏 / 手机适配 ============================ */
+  /* 触屏设备：去掉粘滞 hover 效果，改为按压反馈 */
+  @media (hover: none), (pointer: coarse) {
+    .card:hover { transform: none; box-shadow: none; border-color: #273049; }
+    .card:active { border-color: #3b82f6; }
+    .btn-group button:hover { background: #1b2336; }
+    .btn-group button.active:hover { background: #3b82f6; }
+    .chip:hover { border-color: #2c3756; }
+    .chip.active:hover { border-color: #3b82f6; }
+    .back-link:hover { color: #9aa3b8; border-color: #33405c; }
+    /* 对比网格里的小地图不拦截手势，滑动页面更顺畅；点卡片进入详情页可自由缩放拖动 */
+    .grid:not(.detail) .map-container { pointer-events: none; }
+  }
+
+  /* 手机竖屏（≤640px） */
+  @media (max-width: 640px) {
+    html, body { height: auto; }
+    body { min-height: 100dvh; }
+
+    header {
+      padding: 12px max(12px, env(safe-area-inset-right)) 10px max(12px, env(safe-area-inset-left));
+      gap: 10px;
+    }
+    header h1 { font-size: 16px; line-height: 1.35; }
+    header h1 .sub { display: block; margin-left: 0; margin-top: 2px; font-size: 11px; }
+    .toolbar { margin-left: 0; width: 100%; gap: 6px 8px; }
+    .toolbar label { font-size: 11px; }
+    .btn-group button { padding: 7px 10px; font-size: 12px; min-height: 36px; }
+    .chip { padding: 6px 13px; font-size: 13px; min-height: 36px; display: inline-flex; align-items: center; }
+
+    .chip-row {
+      padding: 8px max(12px, env(safe-area-inset-right)) 8px max(12px, env(safe-area-inset-left));
+      gap: 6px;
+    }
+
+    main {
+      padding: 10px max(10px, env(safe-area-inset-right)) 14px max(10px, env(safe-area-inset-left));
+      overflow: visible;
+    }
+    .grid { gap: 10px; }
+    .map-wrap { height: 220px; }
+    .card-head { padding: 9px 11px 7px; }
+    .card-title { font-size: 15px; }
+    .card-dynasty { font-size: 11px; text-align: right; }
+    .card-foot {
+      flex-wrap: wrap;
+      gap: 2px 12px;
+      padding: 7px 11px 8px;
+    }
+
+    .legend {
+      padding: 10px max(12px, env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+      gap: 8px 14px;
+      font-size: 11px;
+    }
+    .legend .replace-note { margin-left: 0; }
+
+    /* 详情页 */
+    .detail-head { padding: 10px 11px 8px; gap: 10px; }
+    .detail-title { font-size: 17px; }
+    .back-link { padding: 8px 12px; font-size: 12px; white-space: nowrap; }
+    .detail-map {
+      height: calc(100vh - 270px);
+      height: calc(100dvh - 270px);
+      min-height: 300px;
+    }
+
+    /* 弹窗与输入框：16px 字号避免 iOS 聚焦时自动放大 */
+    .modal { width: 94vw; height: min(640px, 86dvh); }
+    .key-panel { height: auto; max-height: 90dvh; overflow-y: auto; }
+    .key-panel-body { padding: 14px; }
+    #keyInput { font-size: 16px; padding: 11px 12px; }
+    .key-actions { flex-wrap: wrap; }
+    .key-actions .chip { padding: 9px 14px; }
+    .modal-head .close { padding: 4px 8px; font-size: 24px; }
+  }
 </style>
 </head>
 <body>
@@ -928,6 +1013,17 @@ function bindEvents() {
 
   document.addEventListener("keydown", e => {
     if (e.key === "Escape") closeKeyPanel();
+  });
+
+  // 窗口尺寸变化（含手机横竖屏切换、地址栏伸缩）后重算地图尺寸
+  let resizeTimer = null;
+  window.addEventListener("resize", () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      Object.values(mapInstances).forEach(inst => {
+        try { inst.map && inst.map.resize(); } catch (e) {}
+      });
+    }, 150);
   });
 
   bindKeyPanel();
