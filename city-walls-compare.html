@@ -807,20 +807,85 @@ function renderChips() {
 }
 
 /* ================================================================
+ * 地图实例生命周期
+ *    手机浏览器 WebGL 上下文/并发有上限，8 张地图同时创建会让最早的
+ *    那张（北京）上下文被回收，表现为底图一片白、城墙多边形消失。
+ *    因此在触屏/小屏上改用 IntersectionObserver 懒加载：进入视口附近
+ *    才创建地图，滑出后销毁，同时存活不超过 MAX_LIVE_MAPS 张。
+ * ================================================================ */
+const MAX_LIVE_MAPS = 4;
+let gridObserver = null;                 // 网格懒加载观察器
+const mapVisible = new Set();            // 当前处于视口附近的城市 id
+
+// 触屏设备或手机宽度：启用懒加载
+function useLazyMaps() {
+  return window.matchMedia("(hover: none), (pointer: coarse)").matches ||
+    window.innerWidth <= 640;
+}
+
+function destroyMap(id) {
+  const inst = mapInstances[id];
+  if (!inst) return;
+  try { inst.map && inst.map.destroy(); } catch (e) {}
+  delete mapInstances[id];
+  const el = document.getElementById(`map_${id}`);
+  if (el) el.innerHTML = "";
+}
+
+function destroyAllMaps() {
+  mapVisible.clear();
+  Object.keys(mapInstances).forEach(destroyMap);
+}
+
+function ensureMap(city) {
+  if (mapInstances[city.id]) return;
+  // 懒加载模式下限制同时存活的地图数量，超出时先销毁不在视口附近的
+  if (gridObserver && Object.keys(mapInstances).length >= MAX_LIVE_MAPS) {
+    const victim = Object.keys(mapInstances).find(id => !mapVisible.has(id));
+    if (victim) destroyMap(victim);
+  }
+  initMap(city);
+}
+
+function setupLazyMaps(cities) {
+  if (gridObserver) { gridObserver.disconnect(); gridObserver = null; }
+  if (!useLazyMaps()) {
+    cities.forEach(city => ensureMap(city));
+    return;
+  }
+  gridObserver = new IntersectionObserver(entries => {
+    entries.forEach(en => {
+      const id = en.target.dataset.cityId;
+      const city = CITY_WALL_DATA.find(c => c.id === id);
+      if (!city) return;
+      if (en.isIntersecting) {
+        mapVisible.add(id);
+        ensureMap(city);
+      } else {
+        mapVisible.delete(id);
+        destroyMap(id);
+      }
+    });
+  }, { rootMargin: "120px 0px" });
+  cities.forEach(city => {
+    const el = document.getElementById(`map_${city.id}`);
+    if (el) {
+      el.dataset.cityId = city.id;
+      gridObserver.observe(el);
+    }
+  });
+}
+
+/* ================================================================
  * 渲染：地图网格
  * ================================================================ */
 function renderGrid() {
   const grid = document.getElementById("grid");
   const cities = CITY_WALL_DATA.filter(c => selected.has(c.id));
 
-  // 销毁不再需要的地图实例
-  Object.keys(mapInstances).forEach(id => {
-    if (!selected.has(id)) {
-      const inst = mapInstances[id];
-      inst.map && inst.map.destroy();
-      delete mapInstances[id];
-    }
-  });
+  // 重建前先停掉观察器并销毁全部旧地图，避免遗留实例占用上下文
+  if (gridObserver) { gridObserver.disconnect(); gridObserver = null; }
+  destroyAllMaps();
 
   grid.innerHTML = "";
   if (!cities.length) {
@@ -850,8 +915,8 @@ function renderGrid() {
     grid.appendChild(card);
   });
 
-  // 等 DOM 挂载后初始化地图
-  cities.forEach(city => initMap(city));
+  // 等 DOM 挂载后初始化地图（桌面端全部初始化；移动端按视口懒加载）
+  setupLazyMaps(cities);
 }
 
 /* ================================================================
@@ -952,6 +1017,20 @@ function initMap(city) {
   text.setMap(map);
 
   mapInstances[city.id] = { map, polygon, text };
+
+  // 兜底：若浏览器仍回收了 WebGL 上下文（表现为地图一片白），自动重建该图
+  if (!container.dataset.lostBound) {
+    container.dataset.lostBound = "1";
+    container.addEventListener("webglcontextlost", e => {
+      if (!document.body.contains(container)) return;
+      e.preventDefault();
+      setTimeout(() => {
+        if (!document.body.contains(container)) return;
+        destroyMap(city.id);
+        if (!gridObserver || mapVisible.has(city.id)) ensureMap(city);
+      }, 300);
+    }, true);
+  }
 }
 
 /* 应用新的统一比例尺到所有已渲染地图 */
