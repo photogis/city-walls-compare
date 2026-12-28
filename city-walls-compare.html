@@ -673,14 +673,11 @@ const mapInstances = {};             // id -> { map, polygon, text }
 let DETAIL_CITY = null;              // 地址栏带 ?city=<id> 时为单城详情页
 
 /* ================================================================
- * 底图图层：高德标准地图 / 卫星地图（叠加路网注记）
+ * 底图图层：高德标准地图 / 卫星地图（纯影像，不叠加路网）
  * ================================================================ */
 function getBaseLayers(type) {
   if (type === "satellite") {
-    return [
-      new AMap.TileLayer.Satellite({ zIndex: 10 }),
-      new AMap.TileLayer.RoadNet({ zIndex: 11 })
-    ];
+    return [new AMap.TileLayer.Satellite({ zIndex: 10 })];
   }
   return [new AMap.TileLayer({ zIndex: 1 })];
 }
@@ -945,7 +942,7 @@ function loadAmap() {
     }
     const script = document.createElement("script");
     script.src =
-      `https://webapi.amap.com/maps?v=2.0&key=${key}&plugin=AMap.Scale,AMap.Polygon,AMap.Text,AMap.Pixel,AMap.TileLayer.Satellite,AMap.TileLayer.RoadNet`;
+      `https://webapi.amap.com/maps?v=2.0&key=${key}&plugin=AMap.Scale,AMap.Polygon,AMap.Text,AMap.Pixel,AMap.TileLayer.Satellite`;
     script.onload = () => resolve(window.AMap);
     script.onerror = () => reject(new Error("高德 JS API 加载失败，请检查 Key、域名白名单与网络"));
     document.head.appendChild(script);
