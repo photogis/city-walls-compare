@@ -384,13 +384,6 @@
       <button data-base="normal" class="active">高德地图</button>
       <button data-base="satellite">卫星地图</button>
     </div>
-    <label>统一比例尺</label>
-    <div class="btn-group" id="scaleGroup">
-      <button data-mpp="80">概览 1:较大</button>
-      <button data-mpp="40" class="active">标准</button>
-      <button data-mpp="20">详细</button>
-      <button data-mpp="10">精细</button>
-    </div>
     <button class="chip active" id="resetBtn" style="border-radius:6px;">重置视图</button>
     <button class="chip" id="keyBtn" style="border-radius:6px;">🔑 设置高德 Key</button>
   </div>
@@ -756,7 +749,8 @@ const fmtKm2 = m2 => (m2 / 1_000_000).toFixed(2) + " km²";
 /* ================================================================
  * 状态
  * ================================================================ */
-let currentMPP = 40;                 // 当前统一比例尺（米/像素）
+const DEFAULT_MPP = 80;              // 默认统一比例尺（米/像素），对应原「概览 1:较大」
+let currentMPP = DEFAULT_MPP;        // 当前统一比例尺（米/像素）
 let currentBaseLayer = "normal";     // 当前底图：normal 高德地图 | satellite 卫星地图
 const selected = new Set(CITY_WALL_DATA.map(c => c.id)); // 选中的城市
 const mapInstances = {};             // id -> { map, polygon, text }
@@ -925,7 +919,6 @@ function renderGrid() {
 function openCityPage(city) {
   const url = new URL(location.href);
   url.searchParams.set("city", city.id);
-  url.searchParams.set("mpp", String(currentMPP));
   url.searchParams.set("base", currentBaseLayer);
   window.open(url.toString(), "_blank");
 }
@@ -1061,27 +1054,15 @@ function bindEvents() {
     };
   });
 
-  // 比例尺切换
-  document.querySelectorAll("#scaleGroup button").forEach(btn => {
-    btn.onclick = () => {
-      document.querySelectorAll("#scaleGroup button").forEach(b => b.classList.remove("active"));
-      btn.classList.add("active");
-      applyScaleToAll(parseFloat(btn.dataset.mpp));
-    };
-  });
-
   // 重置视图：恢复默认比例尺 + 全部城市选中
   document.getElementById("resetBtn").onclick = () => {
-    currentMPP = 40;
-    document.querySelectorAll("#scaleGroup button").forEach(b => {
-      b.classList.toggle("active", b.dataset.mpp === "40");
-    });
+    currentMPP = DEFAULT_MPP;
     if (DETAIL_CITY) {
       applyBaseLayerToAll("normal");
       document.querySelectorAll("#baseGroup button").forEach(b => {
         b.classList.toggle("active", b.dataset.base === "normal");
       });
-      applyScaleToAll(40);
+      applyScaleToAll(DEFAULT_MPP);
       return;
     }
     selected.clear();
@@ -1196,17 +1177,12 @@ function bindKeyPanel() {
     if (kb) kb.style.display = "none";
   }
 
-  // 地址栏参数：?city=<id> 打开单城详情页；mpp / base 继承对比页当前设置
+  // 地址栏参数：?city=<id> 打开单城详情页；base 继承对比页当前底图设置
   const params = new URLSearchParams(location.search);
-  const mpp = parseFloat(params.get("mpp"));
-  if ([10, 20, 40, 80].includes(mpp)) currentMPP = mpp;
   const base = params.get("base");
   if (base === "satellite" || base === "normal") currentBaseLayer = base;
   DETAIL_CITY = CITY_WALL_DATA.find(c => c.id === params.get("city")) || null;
 
-  document.querySelectorAll("#scaleGroup button").forEach(b => {
-    b.classList.toggle("active", parseFloat(b.dataset.mpp) === currentMPP);
-  });
   document.querySelectorAll("#baseGroup button").forEach(b => {
     b.classList.toggle("active", b.dataset.base === currentBaseLayer);
   });
