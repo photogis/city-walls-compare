@@ -749,7 +749,7 @@ const fmtKm2 = m2 => (m2 / 1_000_000).toFixed(2) + " km²";
 /* ================================================================
  * 状态
  * ================================================================ */
-const DEFAULT_MPP = 80;              // 默认统一比例尺（米/像素），对应原「概览 1:较大」
+const DEFAULT_MPP = 40;              // 默认统一比例尺（米/像素），对应原「标准」档位
 let currentMPP = DEFAULT_MPP;        // 当前统一比例尺（米/像素）
 let currentBaseLayer = "normal";     // 当前底图：normal 高德地图 | satellite 卫星地图
 const selected = new Set(CITY_WALL_DATA.map(c => c.id)); // 选中的城市
